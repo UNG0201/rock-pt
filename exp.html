@@ -222,6 +222,10 @@ function runMsBetween(a, b, segs) {
 // (e.g. 11/26 08:31-09:10): such intervals are left out of every pace and gain figure.
 let gainRef = 0;
 const BOX_OUT_RATIO = 0.5;
+// Snowflake gauge (12/9 - 1/6 event): when the server-wide gauge fills, every character gets
+// +50% EXP for one hour, so the EXP per box is higher than the formula. Intervals more than
+// 15% above the usual gain are left out of the pace, like box-out intervals.
+const BONUS_RATIO = 1.15;
 function setGainRef(log, L, segs) {
   gainRef = 0;
   const pts = log.filter(e => e.lv === L.lv && e.t >= L.t - 3 * DAY), r = [];
@@ -234,11 +238,12 @@ function setGainRef(log, L, segs) {
 }
 // Characters whose latest interval looks like the boxes ran out (filled by render, chimed by updateSound)
 let boxAlarm = [];
+const bonusUp = (p, q, ms) => gainRef > 0 && p.lv === q.lv && (q.cur - p.cur) / ms > gainRef * BONUS_RATIO;
 const boxOut = (p, q, ms) => gainRef > 0 && p.lv === q.lv && (q.cur - p.cur) / ms < gainRef * BOX_OUT_RATIO;
 
 function cleanMs(p, q, segs) {
   const ms = cleanMs0(p, q, segs);
-  return ms != null && boxOut(p, q, ms) ? null : ms;
+  return ms != null && (boxOut(p, q, ms) || bonusUp(p, q, ms)) ? null : ms;
 }
 function cleanMs0(p, q, segs) {
   const gap = q.t - p.t;
