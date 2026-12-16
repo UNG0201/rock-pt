@@ -806,6 +806,13 @@ async function load() {
         const a = log[i - 1], e = log[i], z = log[i + 1];
         if (a.rate && a.rate === z.rate && e.rate !== a.rate && z.t - a.t < 2 * RUN_GAP) e.rate = a.rate;
       }
+      // Records saved while the watcher could not read the official site have no rate
+      // (12/16 22:09 - after the maintenance the site check kept failing). If the event that was on
+      // before is still the current one, give them that rate.
+      for (let i = 1; i < log.length; i++) {
+        const e = log[i], a = log[i - 1];
+        if (!e.rate && a.rate > 1 && rate && rate.value === a.rate) e.rate = a.rate;
+      }
       {
         const n = log.length;
         if (n >= 2 && log[n - 1].rate === 1 && log[n - 2].rate > 1 && rate && rate.value === log[n - 2].rate) log[n - 1].rate = rate.value;
