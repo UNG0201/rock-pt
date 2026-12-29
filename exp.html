@@ -124,6 +124,9 @@ const OFF_GAP = 12 * HOUR;
 // Weekly maintenance (Wednesday 10:00-15:00 JST): a gap between two records that overlaps it
 // is left out entirely (from the last record before to the first record after the maintenance).
 const MAINT = { dow: 3, from: 10, to: 15 };
+// Wednesdays (JST date) on which the official site announced there is no maintenance.
+const NO_MAINT = ["2026-12-30"];
+const isNoMaint = jstMidnight => NO_MAINT.includes(new Date(jstMidnight).toISOString().slice(0, 10));
 // maintOverlap = the maintenance time inside [a, b]; maintMs = the whole gap when it overlaps.
 function maintOverlap(a, b) {
   if (b <= a) return 0;
@@ -131,7 +134,7 @@ function maintOverlap(a, b) {
   let total = 0;
   let day = Math.floor((a + J) / DAY) * DAY;  // JST midnight of a (as a shifted timestamp)
   for (; day <= b + J; day += DAY) {
-    if (new Date(day).getUTCDay() !== MAINT.dow) continue;
+    if (new Date(day).getUTCDay() !== MAINT.dow || isNoMaint(day)) continue;
     const s = day - J + MAINT.from * HOUR, e = day - J + MAINT.to * HOUR;
     total += Math.max(0, Math.min(b, e) - Math.max(a, s));
   }
@@ -892,6 +895,7 @@ function nextMaint(t) {
   let m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 10) - JST;
   m += ((3 - d.getUTCDay() + 7) % 7) * DAY;
   if (m <= t) m += 7 * DAY;
+  while (isNoMaint(m + JST - 10 * HOUR)) m += 7 * DAY;   // skip Wednesdays without maintenance
   return m;
 }
 function pcsHtml(pcs) {
